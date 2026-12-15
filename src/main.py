@@ -6,6 +6,10 @@ from dataclasses import dataclass
 from discord.client import Client
 from discord import Message, Intents
 
+from dotenv import load_dotenv
+
+load_dotenv()
+
 from time import perf_counter
 
 from spotify_helper import (
@@ -14,8 +18,9 @@ from spotify_helper import (
     add_tracks_to_playlist,
 )
 
-message_regex = re.compile(r"[\s\S.]*https://\w+\.spotify.com/(\w+)/(\w+)\?[\s\S.]*")
+message_regex = re.compile(r"[\s\S.]*https://\w+\.spotify.com/(\w+)/(\w+)\?*[\s\S.]*")
 default_blame = "an unknown suspect from long long ago"
+
 
 @dataclass
 class HistoryScanResult:
@@ -83,23 +88,27 @@ class PlaylistBot(Client):
 
                 timer_start = perf_counter()
 
-                if tracks_to_add := get_tracks_to_add(self.playlist_id, share_type, asset_id):
+                if tracks_to_add := get_tracks_to_add(
+                    self.playlist_id, share_type, asset_id
+                ):
                     add_tracks_to_playlist(self.playlist_id, tracks_to_add)
-                    
-                    await message.reply(f"{share_type_str} \"{asset_name}\" added to \"{self.playlist_name}\"")
+
+                    await message.reply(
+                        f'{share_type_str} "{asset_name}" added to "{self.playlist_name}"'
+                    )
                 else:
                     blame = await get_blame(asset_id, message.id, message.channel)
                     await message.reply(
-                        f"{share_type_str} \"{asset_name}\" already exists in playlist \"{self.playlist_name}\"\n"
+                        f'{share_type_str} "{asset_name}" already exists in playlist "{self.playlist_name}"\n'
                         f"Blame: {blame}"
                     )
-                
+
                 timer_end = perf_counter()
-                duration = timer_end-timer_start
+                duration = timer_end - timer_start
                 print(f"Duration: {duration}")
 
 
-if __name__=="__main__":
+if __name__ == "__main__":
     intents = Intents.default()
     intents.message_content = True
     intents.guild_messages = True
